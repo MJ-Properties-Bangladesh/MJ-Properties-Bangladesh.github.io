@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MJ Properties Bangladesh</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f5c45">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#eef1ee;--card:#fff;--ink:#17261f;--soft:#52645b;--g:#0f5c45;--line:#cfd8d2;--bad:#b3261e;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101713;--card:#19231e;--ink:#e8efea;--soft:#a4b5ac;--g:#1d7a5d;--line:#31423a;--bad:#f2b8b5}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101713;--card:#19231e;--ink:#e8efea;--soft:#a4b5ac;--g:#1d7a5d;--line:#31423a;--bad:#f2b8b5}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}
+h1{font-size:1.3rem;margin:0}h2{font-size:1.05rem;margin:0 0 8px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar .sp{flex:1}
+button,a.b{font:600 .92rem system-ui,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid var(--g);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button.on,button.p,a.b.p{background:var(--g);color:#fff}
+button.d{border-color:var(--bad);color:var(--bad)}
+section,.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.card{cursor:pointer}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--line)}
+.kv span:last-child{font-weight:600;text-align:right;overflow-wrap:anywhere}
+label{display:block;margin:10px 0 3px;font-weight:600;font-size:.9rem}
+input,select,textarea{width:100%;padding:10px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:.78rem;padding:2px 8px;border-radius:99px;background:var(--g);color:#fff;white-space:nowrap}
+.tag.s{background:#8a5a00}.tag.x{background:#777}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.small{color:var(--soft);font-size:.85rem}
+.err{color:var(--bad);margin:8px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const SB="https://mcvjbnodoktqziskefaz.supabase.co",KEY="sb_publishable_Z-_bPrbE_hruBqwY4SdiZg_7HgwjAWQ";
+const app=document.getElementById("app");
+const h=(t,a,...c)=>{const e=document.createElement(t);for(const k in a||{}){const v=a[k];if(k==="class")e.className=v;else if(k.startsWith("on"))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v)}c.flat().forEach(x=>{if(x!=null&&x!==false)e.append(x.nodeType?x:document.createTextNode(String(x)))});return e};
+const kv=(a,b)=>h("div",{class:"kv"},h("span",0,a),h("span",0,b==null||b===""?"None":b));
+const fmtD=d=>new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const money=n=>"BDT "+Number(n||0).toLocaleString("en-US");
+const nn=v=>v===""||v==null?null:Number(v);
+const STAT={invited:"Waiting for guest",submitted:"Form received",confirmed:"Confirmed",cancelled:"Cancelled"};
+const METH={bkash:"bKash",nagad:"Nagad",cash:"Cash",bank_transfer:"Bank transfer",airbnb:"Airbnb"};
+let S=null;try{S=JSON.parse(localStorage.getItem("mjs"))}catch(e){}
+let UNITS=[],filter="all";
+async function auth(body,grant){const r=await fetch(SB+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error_description||d.msg||"Login failed");S={at:d.access_token,rt:d.refresh_token,exp:Date.now()+d.expires_in*1000-60000};localStorage.setItem("mjs",JSON.stringify(S))}
+async function api(path,o={}){if(S&&Date.now()>S.exp)await auth({refresh_token:S.rt},"refresh_token");const r=await fetch(SB+path,{method:o.method||"GET",headers:{apikey:KEY,Authorization:"Bearer "+S.at,Prefer:"return=representation",...(o.body?{"Content-Type":"application/json"}:{})},body:o.body?JSON.stringify(o.body):undefined});const x=await r.text();if(!r.ok)throw new Error(x);return x?JSON.parse(x):null}
+const fail=e=>alert("Something went wrong: "+(e.message||e));
+async function units(){if(!UNITS.length)UNITS=await api("/rest/v1/units?select=*&order=id");return UNITS}
+const nights=b=>Math.max(0,Math.round((new Date(b.check_out)-new Date(b.check_in))/864e5));
+const isDep=p=>/^deposit/i.test(p.note||"");
+function calc(b,pays){const n=nights(b),rent=n*Number(b.nightly_rate||0)+Number(b.cleaning_fee||0),paid=pays.filter(p=>!isDep(p)).reduce((a,p)=>a+Number(p.amount),0),dep=pays.filter(isDep).reduce((a,p)=>a+Number(p.amount),0);return{n,rent,paid,dep,bal:rent-paid}}
+const link=b=>new URL("./book.html?t="+b.token,location.href).href;
+function wa(phone,text){let d=(phone||"").replace(/\D/g,"");if(d.startsWith("0"))d="88"+d;return"https://wa.me/"+d+"?text="+encodeURIComponent(text)}
+async function copy(t,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(t)}catch(e){const a=h("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove()}btn.textContent="Copied";setTimeout(()=>btn.textContent=o,1400)}
+function sel(opts,val,a){const s=h("select",a,opts.map(([v,l])=>h("option",{value:v},l)));if(val!=null)s.value=val;return s}
+function shell(active,...c){app.textContent="";app.append(h("div",{class:"bar"},h("img",{src:"icon-192.png",width:"34",height:"34",alt:""}),h("h1",0,"MJ Properties Bangladesh"),h("span",{class:"sp"}),
+ ["list:Bookings","new:New booking","rates:Rates","loc:Locations","wifi:WiFi"].map(x=>{const[k,l]=x.split(":");return h("button",{class:active===k?"on":"",onclick:()=>go(k)},l)}),
+ h("button",{onclick:()=>{localStorage.removeItem("mjs");S=null;login()}},"Log out")),...c.flat());scrollTo(0,0)}
+function go(k,a){(k==="list"?pList:k==="new"?pNew:k==="rates"?pRates:k==="loc"?pLoc:k==="wifi"?pWifi:pDetail)(a).catch(fail)}
+
+function login(msg){app.textContent="";const em=h("input",{type:"email",required:true,autocomplete:"username"}),pw=h("input",{type:"password",required:true,autocomplete:"current-password"}),er=h("p",{class:"err"},msg||"");
+ app.append(h("section",0,h("img",{src:"letterhead.png",alt:"MJ Properties Bangladesh",style:"width:100%;background:#fff;border-radius:6px"}),h("h1",0,"Staff login"),h("form",{onsubmit:async e=>{e.preventDefault();er.textContent="";try{await auth({email:em.value.trim(),password:pw.value},"password");const r=await api("/rest/v1/staff?select=email");if(!r.length){localStorage.removeItem("mjs");S=null;er.textContent="This account is not on the staff list.";return}go("list")}catch(x){er.textContent="Could not log in. Check your email and password."}}},
+ h("label",0,"Email"),em,h("label",0,"Password"),pw,er,h("div",{class:"row"},h("button",{class:"p",type:"submit"},"Log in")))))}
+
+async function pList(){const[bs]=await Promise.all([api("/rest/v1/bookings?select=*,units(building,unit_name)&order=created_at.desc"),units()]);
+ const ids=bs.map(b=>b.id);const pays=ids.length?await api("/rest/v1/payments?select=booking_id,amount,note"):[];
+ const chips=h("div",{class:"row"},[["all","All"],["invited","Waiting"],["submitted","Form received"],["confirmed","Confirmed"],["cancelled","Cancelled"]].map(([k,l])=>h("button",{class:filter===k?"on":"",onclick:()=>{filter=k;go("list")}},l)));
+ const list=bs.filter(b=>filter==="all"||b.status===filter);
+ shell("list",chips,h("div",{style:"margin-top:12px"}),list.length?list.map(b=>{const c=calc(b,pays.filter(p=>p.booking_id===b.id));
+  return h("div",{class:"card",onclick:()=>go("d",b.id)},h("div",{class:"top"},h("strong",0,b.units.building+", "+b.units.unit_name),h("span",{class:"tag "+(b.status==="submitted"?"s":b.status==="cancelled"?"x":"")},STAT[b.status])),
+   h("div",0,b.guest_name||"Guest has not filled the form"),h("div",{class:"small"},fmtD(b.check_in)+" to "+fmtD(b.check_out)+", "+c.n+" nights"+(b.nightly_rate!=null?", balance "+money(c.bal):"")))}):h("p",{class:"small"},"No bookings here yet."))}
+
+async function pNew(){const us=await units();const groups={};us.forEach(u=>(groups[u.building]=groups[u.building]||[]).push(u));
+ const su=h("select",{required:true},h("option",{value:""},"Choose a unit"),Object.keys(groups).map(b=>h("optgroup",{label:b},groups[b].map(u=>h("option",{value:u.id},u.unit_name+(u.is_hostel?" (hostel)":""))))));
+ const ci=h("input",{type:"date",required:true}),co=h("input",{type:"date",required:true}),rate=h("input",{type:"number",min:"0",step:"any",required:true,inputmode:"decimal"}),cl=h("input",{type:"number",min:"0",step:"any",inputmode:"decimal"}),dp=h("input",{type:"number",min:"0",step:"any",inputmode:"decimal"}),out=h("div");
+ su.onchange=()=>{const u=us.find(x=>String(x.id)===su.value);if(u&&u.default_rate!=null)rate.value=u.default_rate};
+ const ad=h("input",{type:"number",min:"1",value:"1",required:true}),kd=h("input",{type:"number",min:"0",value:"0"});
+  shell("new",h("section",0,h("h2",0,"New booking"),h("form",{onsubmit:async e=>{e.preventDefault();try{
+  if(co.value<=ci.value)return alert("Check out must be after check in.");
+  const u=us.find(x=>String(x.id)===su.value);
+  const conf=us.filter(x=>x.id===u.id||(u.building==="Atiq Palace"&&x.building==="Atiq Palace"&&(x.unit_name.startsWith("Whole")||u.unit_name.startsWith("Whole")))).map(x=>x.id);
+  const ov=await api("/rest/v1/bookings?select=guest_name,check_in,check_out,units(unit_name)&status=neq.cancelled&unit_id=in.("+conf.join(",")+")&check_in=lt."+co.value+"&check_out=gt."+ci.value);
+  if(ov.length&&!confirm("This overlaps with an existing booking ("+ov[0].units.unit_name+", "+fmtD(ov[0].check_in)+" to "+fmtD(ov[0].check_out)+"). Create it anyway?"))return;
+  const[b]=await api("/rest/v1/bookings",{method:"POST",body:{unit_id:u.id,check_in:ci.value,check_out:co.value,nightly_rate:nn(rate.value),cleaning_fee:nn(cl.value)||0,deposit:nn(dp.value)||0,adults:Math.max(1,Number(ad.value)||1),kids:Number(kd.value)||0}});
+  const msg="Thank you for choosing MJ Properties. Please open this link to see your booking and fill in your details:\n"+link(b)+"\n\nএমজে প্রপার্টিজ বেছে নেওয়ার জন্য ধন্যবাদ। আপনার বুকিং দেখতে ও তথ্য দিতে এই লিংকটি খুলুন:\n"+link(b);
+  const cb=h("button",{class:"p",onclick:()=>copy(msg,cb)},"Copy message");
+  out.textContent="";out.append(h("div",{style:"margin-top:14px"},h("h2",0,"Booking created"),h("p",{class:"small"},link(b)),h("div",{class:"row"},cb,h("a",{class:"b",href:"https://wa.me/?text="+encodeURIComponent(msg),target:"_blank",rel:"noopener"},"Send on WhatsApp"),h("button",{onclick:()=>go("d",b.id)},"Open booking"))))}catch(x){fail(x)}}},
+  h("label",0,"Unit"),su,h("div",{class:"two"},h("div",0,h("label",0,"Check in date"),ci),h("div",0,h("label",0,"Check out date"),co)),
+  h("div",{class:"two"},h("div",0,h("label",0,"Adults staying"),ad),h("div",0,h("label",0,"Children staying"),kd)),h("label",0,"Price per night (BDT)"),rate,h("div",{class:"two"},h("div",0,h("label",0,"Cleaning fee (optional)"),cl),h("div",0,h("label",0,"Security deposit (optional)"),dp)),
+  h("div",{class:"row"},h("button",{class:"p",type:"submit"},"Create booking link")))),out)}
+
+async function pRates(){const us=await units();
+ shell("rates",h("section",0,h("h2",0,"Usual price per night"),h("p",{class:"small"},"These fill in automatically when you create a booking. Change a number and tap outside the box to save."),
+  us.map(u=>{const i=h("input",{type:"number",min:"0",step:"any",inputmode:"decimal",value:u.default_rate==null?"":u.default_rate,style:"max-width:130px"});
+   i.onchange=async()=>{try{await api("/rest/v1/units?id=eq."+u.id,{method:"PATCH",body:{default_rate:nn(i.value)}});u.default_rate=nn(i.value);i.style.borderColor="var(--g)"}catch(x){fail("Could not save. Did you run the default_rate SQL line?")}};
+   return h("div",{class:"kv",style:"align-items:center"},h("span",0,u.building+", "+u.unit_name),i)})))}
+
+async function pDetail(id){const[[b],pays]=await Promise.all([api("/rest/v1/bookings?id=eq."+id+"&select=*,units(*)"),api("/rest/v1/payments?booking_id=eq."+id+"&order=paid_on")]);
+ const u=b.units,c=calc(b,pays),re=()=>go("d",id);
+ const summary=()=>"MJ Properties booking\nGuest: "+(b.guest_name||"")+"\nUnit: "+u.building+", "+u.unit_name+"\nAddress: "+u.address+"\nCheck in: "+fmtD(b.check_in)+", 1:00 PM\nCheck out: "+fmtD(b.check_out)+", 10:30 AM\n"+(b.nightly_rate!=null?"Total rent: "+money(c.rent)+"\nPaid: "+money(c.paid)+"\n"+(c.bal>0?"Balance due: "+money(c.bal):"Paid in full")+"\n":"")+(Number(b.deposit)>0?"Security deposit: "+money(b.deposit)+"\n":"")+(u.map_url?"Map: "+u.map_url+"\n":"")+(u.contact_phone?"On arrival call: "+(u.contact_name||"")+" "+u.contact_phone+"\n":"")+"Your booking page: "+link(b);
+ const setStatus=async s=>{try{await api("/rest/v1/bookings?id=eq."+id,{method:"PATCH",body:{status:s}});re()}catch(x){fail(x)}};
+ const act=h("div",{class:"row"});
+ const cg=h("button",{class:"p",onclick:()=>copy(link(b),cg)},"Copy guest link");
+ if(b.status==="invited")act.append(cg);
+ if(b.status==="submitted")act.append(h("button",{class:"p",onclick:()=>setStatus("confirmed")},"Confirm booking"));
+ if(b.status==="confirmed"){const cs=h("button",{onclick:()=>copy(summary(),cs)},"Copy summary");act.append(h("a",{class:"b p",href:wa(b.phone,summary()),target:"_blank",rel:"noopener"},"Send summary on WhatsApp"),cs)}
+ if(b.status!=="cancelled")act.append(h("button",{class:"d",onclick:()=>confirm("Cancel this booking?")&&setStatus("cancelled")},"Cancel booking"));else act.append(h("button",{onclick:()=>setStatus("submitted")},"Reopen"));
+ const guest=b.status==="invited"?h("p",{class:"small"},"The guest has not filled in the form yet."):h("section",0,h("h2",0,"Guest details"),kv("Name",b.guest_name),kv("Phone",b.phone),kv("Nationality",b.nationality),kv("Email",b.email),kv("Adults and children",b.adults+" adults, "+b.kids+" children"),kv("Arrival and departure time",b.arrival_time+" to "+b.departure_time),kv("Staying as",b.who_staying),kv("ID",b.id_type+" "+b.id_number),kv("Occasion",b.occasion),kv("Signed by",b.signature+(b.submitted_at?" on "+new Date(b.submitted_at).toLocaleDateString("en-GB"):"")),
+  h("div",{class:"row"},[...b.id_files.map((p,i)=>[p,"View ID "+(i+1)]),...(b.marriage_file?[[b.marriage_file,"View marriage certificate"]]:[])].map(([p,l])=>h("button",{onclick:async()=>{const w=window.open("","_blank");try{const r=await api("/storage/v1/object/sign/ids/"+encodeURI(p),{method:"POST",body:{expiresIn:300}});w.location=SB+"/storage/v1"+r.signedURL}catch(x){w&&w.close();fail(x)}}},l))));
+ const rate=h("input",{type:"number",step:"any",value:b.nightly_rate??""}),cl=h("input",{type:"number",step:"any",value:b.cleaning_fee||""}),dp=h("input",{type:"number",step:"any",value:b.deposit||""}),nt=h("textarea",{rows:"2"},b.staff_notes||"");
+ const money_=h("section",0,h("h2",0,"Price and charges"),h("div",{class:"two"},h("div",0,h("label",0,"Price per night"),rate),h("div",0,h("label",0,"Cleaning fee"),cl)),h("label",0,"Security deposit"),dp,h("label",0,"Staff notes (guests cannot see)"),nt,
+  h("div",{class:"row"},h("button",{onclick:async()=>{try{await api("/rest/v1/bookings?id=eq."+id,{method:"PATCH",body:{nightly_rate:nn(rate.value),cleaning_fee:nn(cl.value)||0,deposit:nn(dp.value)||0,staff_notes:nt.value}});re()}catch(x){fail(x)}}},"Save")),
+  h("div",{style:"margin-top:10px"},kv("Nights",c.n),kv("Total rent",money(c.rent)),kv("Paid",money(c.paid)),kv(c.bal>0?"Balance due":"Paid in full",c.bal>0?money(c.bal):"BDT 0"),kv("Deposit received",money(c.dep))));
+ const am=h("input",{type:"number",step:"any",min:"0",inputmode:"decimal"}),me=sel(Object.entries(METH),"bkash"),dt=h("input",{type:"date",value:new Date().toISOString().slice(0,10)}),no=h("input",{placeholder:"Optional. Start with Deposit if it is the deposit"});
+ const pay=h("section",0,h("h2",0,"Payments"),pays.length?pays.map(p=>h("div",{class:"kv",style:"align-items:center"},h("span",0,fmtD(p.paid_on)+", "+METH[p.method]+(p.note?" ("+p.note+")":"")),h("span",0,money(p.amount)+" ",h("button",{class:"d",style:"padding:4px 8px",onclick:async()=>{if(confirm("Delete this payment?")){try{await api("/rest/v1/payments?id=eq."+p.id,{method:"DELETE"});re()}catch(x){fail(x)}}}},"X")))):h("p",{class:"small"},"No payments recorded."),
+  h("div",{class:"two"},h("div",0,h("label",0,"Amount"),am),h("div",0,h("label",0,"Method"),me)),h("div",{class:"two"},h("div",0,h("label",0,"Date"),dt),h("div",0,h("label",0,"Note"),no)),
+  h("div",{class:"row"},h("button",{class:"p",onclick:async()=>{if(!(Number(am.value)>0))return alert("Enter an amount.");try{await api("/rest/v1/payments",{method:"POST",body:{booking_id:id,amount:Number(am.value),method:me.value,paid_on:dt.value,note:no.value||null}});re()}catch(x){fail(x)}}},"Add payment")));
+ const danger=h("section",0,h("h2",0,"Clean up"),h("p",{class:"small"},"Delete ID photos after the guest has checked out. This cannot be undone."),h("div",{class:"row"},
+  b.id_files.length||b.marriage_file?h("button",{class:"d",onclick:async()=>{if(!confirm("Delete all ID files for this booking?"))return;try{for(const p of[...b.id_files,b.marriage_file].filter(Boolean))await api("/storage/v1/object/ids/"+encodeURI(p),{method:"DELETE"});await api("/rest/v1/bookings?id=eq."+id,{method:"PATCH",body:{id_files:[],marriage_file:null}});re()}catch(x){fail(x)}}},"Delete ID files"):null,
+  h("button",{class:"d",onclick:async()=>{if(!confirm("Delete this whole booking and its ID files?"))return;try{for(const p of[...b.id_files,b.marriage_file].filter(Boolean))await api("/storage/v1/object/ids/"+encodeURI(p),{method:"DELETE"});await api("/rest/v1/bookings?id=eq."+id,{method:"DELETE"});go("list")}catch(x){fail(x)}}},"Delete booking")));
+ shell("list",h("button",{onclick:()=>go("list"),style:"margin-bottom:10px"},"Back to bookings"),peopleSec(b),
+  h("section",0,h("div",{class:"top"},h("h2",0,u.building+", "+u.unit_name),h("span",{class:"tag "+(b.status==="submitted"?"s":b.status==="cancelled"?"x":"")},STAT[b.status])),kv("Dates",fmtD(b.check_in)+" to "+fmtD(b.check_out)),kv("Address",u.address),act),guest,money_,pay,danger)}
+
+function peopleSec(b){const p=b.people||[],v=b.visitors||[];if(!p.length&&!v.length)return h("span");
+ return h("section",0,h("h2",0,"Guests: "+(b.adults||1)+" adults, "+(b.kids||0)+" children"),p.map(x=>kv(x.name+(x.kind==="kid"?" (child)":""),x.kind==="kid"?"":(x.id_type||"")+" "+(x.id_number||""))),v.length?h("p",{class:"small"},"Visitors (not staying overnight)"):null,v.map(x=>kv(x.name,x.phone)))}
+const wsh=t=>"https://wa.me/?text="+encodeURIComponent(t);
+async function pLoc(){const[us,st]=await Promise.all([units(),api("/rest/v1/settings?select=*")]);const bk=(st.find(x=>x.key==="bkash")||{}).value||"";
+ const gs={};us.forEach(u=>(gs[u.building]=gs[u.building]||[]).push(u));
+ const q=h("input",{type:"search",placeholder:"Search house, block or caretaker"}),pb=h("input",{type:"checkbox",checked:true,style:"width:auto"}),list=h("div");
+ const draw=()=>{list.textContent="";const w=q.value.toLowerCase().trim();
+  Object.entries(gs).filter(([b,l])=>(b+" "+l[0].address+" "+((l.find(x=>x.contact_name)||{}).contact_name||"")).toLowerCase().includes(w)).forEach(([b,l])=>{
+   const u=l[0],c=l.find(x=>x.contact_name);
+   const m="MJ Properties\n"+b+"\n\nAddress: "+u.address+(u.map_url?"\n\nLocation map: "+u.map_url:"")+(c?"\n\nWhen you arrive, call: "+c.contact_name+" (Caretaker)\n"+c.contact_phone:"")+(pb.checked&&bk?"\n\nbKash (Personal): "+bk:"");
+   const cb=h("button",{class:"p",onclick:()=>copy(m,cb)},"Copy message");
+   list.append(h("section",0,h("h2",0,b),h("p",{class:"small"},u.address),h("p",{class:"small"},"Units: "+l.map(x=>x.unit_name).join(", ")),
+    h("div",{class:"row"},cb,h("a",{class:"b",href:wsh(m),target:"_blank",rel:"noopener"},"Send on WhatsApp"),u.map_url?h("a",{class:"b",href:u.map_url,target:"_blank",rel:"noopener"},"Open map"):null,c?h("a",{class:"b",href:"tel:"+c.contact_phone.replace(/[^+\d]/g,"")},"Call "+c.contact_name):null)))});
+  if(!list.children.length)list.append(h("p",{class:"small"},"No house found."))};
+ q.oninput=draw;pb.onchange=draw;draw();
+ shell("loc",h("section",0,h("h2",0,"Locations"),q,h("label",{style:"display:flex;gap:8px;align-items:center;font-weight:400"},pb,"Include bKash number in message")),list)}
+const esc=v=>v.replace(/([\\;,:"])/g,"\\$1");
+async function pWifi(){const ws=await api("/rest/v1/wifi?select=*&order=id");
+ const q=h("input",{type:"search",placeholder:"Search house, flat or network"}),list=h("div");
+ const draw=()=>{list.textContent="";const words=q.value.toLowerCase().split(/\s+/);
+  ws.filter(d=>words.every(x=>(d.house+" "+d.flat+" "+d.network).toLowerCase().includes(x))).forEach(d=>{
+   const nm=[d.house,d.flat].filter(Boolean).join(", "),m="MJ Properties WiFi\n"+nm+"\n\nNetwork: "+d.network+"\nPassword: "+(d.password||"to be added");
+   const cb=h("button",{class:"p",onclick:()=>copy(m,cb)},"Copy"),qd=h("div",{style:"width:232px;margin:10px auto 0;padding:16px;background:#fff"});
+   const qb=h("button",{onclick:()=>{if(qd.firstChild){qd.textContent="";return}if(window.QRCode&&d.password)new QRCode(qd,{text:"WIFI:T:WPA;S:"+esc(d.network)+";P:"+esc(d.password)+";;",width:200,height:200})}},"QR code");
+   list.append(h("section",0,h("h2",0,nm),h("p",0,"Network: ",h("strong",0,d.network)),h("p",0,"Password: ",h("strong",0,d.password||"to be added")),h("div",{class:"row"},cb,h("a",{class:"b",href:wsh(m),target:"_blank",rel:"noopener"},"WhatsApp"),qb),qd))});
+  if(!list.children.length)list.append(h("p",{class:"small"},"No connection found."))};
+ q.oninput=draw;draw();shell("wifi",h("section",0,h("h2",0,"WiFi"),q),list)}
+
+if(S)api("/rest/v1/staff?select=email").then(r=>r.length?go("list"):login()).catch(()=>login());else login();
+</script>
+</body>
+</html>
